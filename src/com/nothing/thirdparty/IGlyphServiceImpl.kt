@@ -13,6 +13,11 @@ import android.os.IBinder
 import android.util.Log
 
 class IGlyphServiceImpl(private val context: Context) : IGlyphService.Stub() {
+    // Nothing Phone (4a) "frogger": 6 white Glyph Bar squares + 1 red recording LED.
+    private companion object {
+        const val LED_COUNT = 7
+    }
+
     private var glyphService: IGlyphService? = null
 
     private val connection = object : ServiceConnection {
@@ -40,21 +45,35 @@ class IGlyphServiceImpl(private val context: Context) : IGlyphService.Stub() {
         }
     }
 
+    //Normalize third-party frames to the Glyph Bar except the red led.
+    private fun normalizeFrame(input: IntArray): IntArray {
+        val frame = IntArray(LED_COUNT)
+        if (input.size == LED_COUNT) {
+            System.arraycopy(input, 0, frame, 0, LED_COUNT)
+        } else {
+            val count = minOf(input.size, LED_COUNT - 1)
+            for (i in 0 until count) {
+                frame[i] = input[i]
+            }
+        }
+        return frame
+    }
+
     override fun setFrameColors(iArray: IntArray?) {
-        Log.i("IGlyphServiceImpl", "updateLedFrame - ${iArray.contentToString()}")
+        Log.i("IGlyphServiceImpl", "updateLedFrame - ${iArray?.contentToString()}")
         if (iArray != null) {
-            glyphService?.setFrameColors(iArray)
+            glyphService?.setFrameColors(normalizeFrame(iArray))
         }
     }
 
     override fun openSession() {
         Log.i("IGlyphServiceImpl", "openSession")
-        glyphService?.setFrameColors(intArrayOf(0, 0, 0, 0, 0))
+        glyphService?.setFrameColors(IntArray(LED_COUNT))
     }
 
     override fun closeSession() {
         Log.i("IGlyphServiceImpl", "closeSession")
-        glyphService?.setFrameColors(intArrayOf(0, 0, 0, 0, 0))
+        glyphService?.setFrameColors(IntArray(LED_COUNT))
     }
 
 
